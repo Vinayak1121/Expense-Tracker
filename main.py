@@ -1,8 +1,9 @@
 from fastmcp import FastMCP
 import os
 import sqlite3
+import tempfile
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "expenses.db")
+DB_PATH = os.path.join(tempfile.gettempdir(), "expenses.db")
 CATEGORIES_PATH = os.path.join(os.path.dirname(__file__), "categories.json")
 
 mcp = FastMCP("ExpenseTracker")
@@ -31,7 +32,7 @@ def add_expense(date, amount, category, subcategory="", note=""):
             (date, amount, category, subcategory, note)
         )
         return {"status": "ok", "id": cur.lastrowid}
-    
+
 @mcp.tool()
 def list_expenses(start_date, end_date):
     '''List expense entries within an inclusive date range.'''
@@ -52,13 +53,11 @@ def list_expenses(start_date, end_date):
 def summarize(start_date, end_date, category=None):
     '''Summarize expenses by category within an inclusive date range.'''
     with sqlite3.connect(DB_PATH) as c:
-        query = (
-            """
+        query = """
             SELECT category, SUM(amount) AS total_amount
             FROM expenses
             WHERE date BETWEEN ? AND ?
-            """
-        )
+        """
         params = [start_date, end_date]
 
         if category:
@@ -73,7 +72,6 @@ def summarize(start_date, end_date, category=None):
 
 @mcp.resource("expense://categories", mime_type="application/json")
 def categories():
-    # Read fresh each time so you can edit the file without restarting
     with open(CATEGORIES_PATH, "r", encoding="utf-8") as f:
         return f.read()
 
